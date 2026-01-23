@@ -1,0 +1,85 @@
+pipeline {
+    agent any
+
+    environment {
+        // Docker Hub credentials
+        DOCKERHUB_CREDENTIALS = 'Docker_jenkins'  // Add in Jenkins Credentials
+        DOCKER_DEV_REPO = 'ritikzilpe1630/dev'
+        DOCKER_PROD_REPO = 'ritikzilpe1630/prod'
+        // GitHub branch
+        GIT_REPO = 'https://github.com/ritikzilpe16/Devops-Project-1-Application-Deployment.git'
+        GIT_CREDENTIALS = 'Jenkins1'
+        
+    }
+
+    stages {
+
+        stage('Checkout Code') {
+            steps {
+                // Checkout code from branch that triggered build
+                checkout([$class: 'GitSCM',
+                          branches: [[name: "${env.BRANCH_NAME}"]],
+                          userRemoteConfigs: [[url: "${GIT_REPO}", credentialsId: "${GIT_CREDENTIALS}"]]
+                ])
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    def imageName = ""
+                    if (env.BRANCH_NAME == 'dev') {
+                        imageName = "${DOCKER_DEV_REPO}:latest"
+                    } else if (env.BRANCH_NAME == 'main' || env.BRANCH_NAME == 'master') {
+                        imageName = "${DOCKER_PROD_REPO}:latest"
+                    }
+
+                    sh "docker build -t ${imageName} ."
+                }
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                script {
+                    def imageName = ""
+                    if (env.BRANCH_NAME == 'dev') {
+                        imageName = "${DOCKER_DEV_REPO}:latest"
+                    } else if (env.BRANCH_NAME == 'main' || env.BRANCH_NAME == 'master') {
+                        imageName = "${DOCKER_PROD_REPO}:latest"
+                    }
+
+                    withCredentials([usernamePassword(credentialsId: "${DOCKERHUB_CREDENTIALS}", usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                        sh "echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin"
+                        sh "docker push ${imageName}"
+                    }
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                script {
+                    // Example deploy command (can be updated as per your server setup)
+                    if (env.BRANCH_NAME == 'dev') {
+                        echo "Deploying dev image to dev server..."
+                        // sh "ssh ubuntu@dev-server 'docker pull ${DOCKER_DEV_REPO}:latest && docker-compose up -d'"
+                    } else if (env.BRANCH_NAME == 'main' || env.BRANCH_NAME == 'master') {
+                        echo "Deploying prod image to prod server..."
+                        // sh "ssh ubuntu@prod-server 'docker pull ${DOCKER_PROD_REPO}:latest && docker-compose up -d'"
+                    }
+                }
+            }
+        }
+
+    }
+
+    post {
+        success {
+            echo "Pipeline completed successfully for branch: ${env.BRANCH_NAME}"
+        }
+        failure {
+            echo "Pipeline failed for branch: ${env.BRANCH_NAME}"
+        }
+    }
+}
