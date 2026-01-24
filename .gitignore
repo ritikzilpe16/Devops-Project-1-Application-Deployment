@@ -1,0 +1,11 @@
+# Jenkins files
+jenkins.war
+jenkins.deb
+jenkins.log
+
+# OS / temp
+*.log
+*.tmp
+
+# Ignore index.html (temporary/test file)
+index.html
