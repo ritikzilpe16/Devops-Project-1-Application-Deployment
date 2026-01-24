@@ -6,15 +6,14 @@ pipeline {
     }
 
     environment {
-        DOCKERHUB_CRED = credentials('dockerhub-credentials-id')
-        IMAGE_DEV = "ritikzilpe16/dev"
+        IMAGE_DEV = "ritikzilpe1630/dev"
     }
 
     stages {
 
         stage('Checkout') {
             steps {
-                git branch: "dev",
+                git branch: 'dev',
                     url: 'https://github.com/ritikzilpe16/Devops-Project-1-Application-Deployment.git'
             }
         }
@@ -29,10 +28,16 @@ pipeline {
 
         stage('Push Docker Image') {
             steps {
-                sh '''
-                docker login -u $DOCKERHUB_CRED_USR -p $DOCKERHUB_CRED_PSW
-                docker push $IMAGE_DEV:latest
-                '''
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                    docker login -u $DOCKER_USER -p $DOCKER_PASS
+                    docker push $IMAGE_DEV:latest
+                    '''
+                }
             }
         }
 
@@ -47,4 +52,3 @@ pipeline {
         }
     }
 }
-
